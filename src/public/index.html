@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Cat Pictures Drive 🐱</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            body {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #ffecd2 100%);
+                min-height: 100vh;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+            .container {
+                background: white;
+                padding: 2rem;
+                border-radius: 12px;
+                box-shadow: 0 10px 30px rgba(255,105,180,0.3);
+                max-width: 500px;
+                width: 100%;
+            }
+            h1 {
+                margin-bottom: 1.5rem;
+                color: #ff69b4;
+                text-align: center;
+                font-size: 1.8rem;
+            }
+            .subtitle {
+                text-align: center;
+                color: #888;
+                margin-bottom: 1.5rem;
+                font-size: 0.9rem;
+            }
+            .form-group {
+                margin-bottom: 1rem;
+            }
+            label {
+                display: block;
+                margin-bottom: 0.5rem;
+                color: #555;
+                font-weight: 500;
+            }
+            input[type="text"],
+            input[type="password"] {
+                width: 100%;
+                padding: 0.75rem;
+                border: 2px solid #ffd1dc;
+                border-radius: 6px;
+                font-size: 1rem;
+            }
+            input:focus {
+                outline: none;
+                border-color: #ff69b4;
+            }
+            button {
+                width: 100%;
+                padding: 0.75rem;
+                background: linear-gradient(135deg, #ff69b4, #ff1493);
+                color: white;
+                border: none;
+                border-radius: 6px;
+                font-size: 1rem;
+                cursor: pointer;
+                font-weight: 600;
+            }
+            button:hover {
+                background: linear-gradient(135deg, #ff1493, #ff69b4);
+            }
+            .hidden {
+                display: none;
+            }
+            .error {
+                color: #dc3545;
+                margin-top: 0.5rem;
+                font-size: 0.9rem;
+            }
+            .logout {
+                background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+                margin-top: 1rem;
+            }
+            .logout:hover {
+                background: linear-gradient(135deg, #ee5a6f, #ff6b6b);
+            }
+            pre {
+                background: #fff5f7;
+                padding: 1rem;
+                border-radius: 6px;
+                overflow-x: auto;
+                margin-top: 1rem;
+                white-space: pre-wrap;
+                word-wrap: break-word;
+                border: 1px solid #ffd1dc;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div id="login-view">
+                <h1>🐱 Cat Pictures Drive</h1>
+                <p class="subtitle">Your secure cat photo storage</p>
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter password">
+                </div>
+                <button onclick="login()">Login</button>
+                <div id="login-error" class="error"></div>
+            </div>
+
+            <div id="dashboard-view" class="hidden">
+                <h1>🐱 Cat Pictures Drive</h1>
+                <p class="subtitle">Fetch cat pictures from external sources</p>
+                <div class="form-group">
+                    <label for="doc-url">Image URL</label>
+                    <input type="text" id="doc-url" placeholder="https://example.com/cat.jpg">
+                </div>
+                <button onclick="fetchDocument()">Fetch Image</button>
+                <button class="logout" onclick="logout()">Logout</button>
+                <div id="fetch-error" class="error"></div>
+                <div id="fetch-result"></div>
+            </div>
+        </div>
+
+        <script>
+            let token = localStorage.getItem('token');
+            if (token) {
+                document
+                    .getElementById('login-view')
+                    .classList
+                    .add('hidden');
+                document
+                    .getElementById('dashboard-view')
+                    .classList
+                    .remove('hidden');
+            }
+
+            async function login() {
+                const username = document
+                    .getElementById('username')
+                    .value;
+                const password = document
+                    .getElementById('password')
+                    .value;
+                const err = document.getElementById('login-error');
+                err.textContent = '';
+
+                try {
+                    const formData = new URLSearchParams();
+                    formData.append('username', username);
+                    formData.append('password', password);
+
+                    const res = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (!res.ok) 
+                        throw new Error(data.error || 'Login failed');
+                    
+                    token = data.token;
+                    localStorage.setItem('token', token);
+                    document
+                        .getElementById('login-view')
+                        .classList
+                        .add('hidden');
+                    document
+                        .getElementById('dashboard-view')
+                        .classList
+                        .remove('hidden');
+                } catch (e) {
+                    err.textContent = e.message;
+                }
+            }
+
+            async function fetchDocument() {
+                const url = document
+                    .getElementById('doc-url')
+                    .value;
+                const err = document.getElementById('fetch-error');
+                const result = document.getElementById('fetch-result');
+                err.textContent = '';
+                result.innerHTML = '';
+
+                try {
+                    const formData = new URLSearchParams();
+                    formData.append('url', url);
+
+                    const res = await fetch('/api/proxy', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'Authorization': 'Bearer ' + token
+                        },
+                        body: formData
+                    });
+
+                    if (!res.ok) 
+                        throw new Error('Fetch failed: ' + res.status);
+                    
+                    const text = await res.text();
+                    result.innerHTML = '<pre>' + text
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;') + '</pre>';
+                } catch (e) {
+                    err.textContent = e.message;
+                }
+            }
+
+            function logout() {
+                localStorage.removeItem('token');
+                token = null;
+                document
+                    .getElementById('login-view')
+                    .classList
+                    .remove('hidden');
+                document
+                    .getElementById('dashboard-view')
+                    .classList
+                    .add('hidden');
+            }
+        </script>
+    </body>
+</html>

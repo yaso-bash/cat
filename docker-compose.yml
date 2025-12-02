@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    image: cats-drive:app
+    ports:
+      - 5000
+    environment:
+      DYN_FLAG: BHFlagY{REPLACE_WITH_REAL_FLAG}
+    privileged: true
